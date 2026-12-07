@@ -3,6 +3,7 @@
 
 #include <math.h>
 #include <random>
+#include <atomic>
 #include <iostream>
 
 class vector3
@@ -91,16 +92,25 @@ inline vector3 unit_vector(const vector3& v) {
     return v / v.length();
 }
 
+// One generator per thread: sharing a single std::mt19937 across the render
+// threads is a data race. Each thread gets a distinct seed from an atomic counter
+// so that threads don't all produce the same random sequence.
+inline std::mt19937& thread_rng() {
+    static std::atomic<unsigned> next_stream{0};
+    thread_local std::mt19937 generator = [] {
+        std::seed_seq seq{5489u, next_stream.fetch_add(1, std::memory_order_relaxed)};
+        return std::mt19937(seq);
+    }();
+    return generator;
+}
+
 inline double random_double() {
-    static std::uniform_real_distribution<double> distribution(0.0, 1.0);
-    static std::mt19937 generator;
-    return distribution(generator);
+    thread_local std::uniform_real_distribution<double> distribution(0.0, 1.0);
+    return distribution(thread_rng());
 }
 
 inline double random_double(double min,double max) {
-    static std::uniform_real_distribution<double> distribution(min,max);
-    static std::mt19937 generator;
-    return distribution(generator);
+    return min + (max - min) * random_double();
 }
 inline vector3 random_gen(double min, double max) {
         return vector3(random_double(min,max), random_double(min,max), random_double(min,max));

@@ -30,8 +30,7 @@ class metal : public material {
         return (dot(scattered.give_dir(),record.normal_at_intersection) > 0);
     }
     color albedo;
-    int fuzz;
-    //double fuzz;
+    double fuzz; // 0 = perfect mirror, 1 = very blurry reflection (was int, which truncated every fuzz to 0)
 };
 
 class dielectric : public material {

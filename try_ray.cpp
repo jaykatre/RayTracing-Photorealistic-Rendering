@@ -8,19 +8,22 @@
 #include "material_custom_library.h"
 #include <iostream>
 #include <fstream>
-#include <future>
+#include <atomic>
+#include <vector>
 #include <thread>
 #include <chrono>
 #include<sstream>
 
 
 hittable *scene(){
-int num=100;
-hittable **list=new hittable*[num+1];
+const int grid_min=-5, grid_max=5;                          // small spheres on a 10x10 grid
+const int grid_count=(grid_max-grid_min)*(grid_max-grid_min);
+const int num=1+grid_count+3;                                // ground + grid + 3 large spheres
+hittable **list=new hittable*[num];
 list[0] = new object_as_sphere(vector3(0,-1000,0),1000,new lambertian(vector3(0.5,0.5,0.5)));
 	int i = 1;
-	for(int a=-5;a<5;a++) {
-		for(int b=-5;b<5;b++) {
+	for(int a=grid_min;a<grid_max;a++) {
+		for(int b=grid_min;b<grid_max;b++) {
 			double choose_mat = random_double();
 			vector3 center(a+0.9*random_double(),0.2,b+0.9*random_double());
 			if(choose_mat < 0.8) {
@@ -75,75 +78,74 @@ camera cam(lookfrom,lookat,vector3(0,1,0),20, double(image_width)/double(image_h
         
 // }
 
-void flipImage(std::vector<std::string>& pixel_data, int image_width, int image_height) {
-    for (int y = 0; y < image_height / 2; ++y) {
-        for (int x = 0; x < image_width; ++x) {
-            std::swap(pixel_data[y * image_width + x], pixel_data[(image_height - 1 - y) * image_width + x]);
-        }
-    }
+// Renders scanline j (j=0 is the bottom of the image) into `out`, one RGB triple per pixel.
+void render_row(int j, int* out) {
+	for (int i = 0; i < image_width; ++i) {
+		vector3 col(0,0,0);
+		for (int sample = 0; sample < sample_pixel; ++sample) {
+			double delta_u=double(i+random_double())/image_width;
+			double delta_v=double(j+random_double())/image_height;
+			ray r = cam.get_ray(delta_u, delta_v);
+			col += cam.ray_color(r,world,0);
+		}
+		col/=double(sample_pixel);
+		col= vector3(sqrt(col.r()),sqrt(col.g()),sqrt(col.b()));   // gamma 2
+		out[3*i+0] = int(255.99*col[0]);
+		out[3*i+1] = int(255.99*col[1]);
+		out[3*i+2] = int(255.99*col[2]);
+	}
 }
+
 int main() {
 	auto start = std::chrono::high_resolution_clock::now();
-    // std::cout << "P3\n" << image_width << " " << image_height << "\n255\n";
-    // for(int y=image_height-1; y>=0; y--) {
-	// 	for(int x=0; x<image_width; x++) {
-	// 		std::async(std::launch::async,fast_trace,x,y);
-	// 	}
-	// }
-    
-       std::ofstream image("output_final_12.ppm");
-        if (!image) {
-            std::cerr << "Error: Could not open the file for writing." << std::endl;
-            exit(1);
-        }
+	const char* output_file = "output_final_12.ppm";
 
-        image << "P3\n" << image_width << " " << image_height << "\n255\n";
+	std::ofstream image(output_file);
+	if (!image) {
+		std::cerr << "Error: Could not open the file for writing." << std::endl;
+		return 1;
+	}
 
-        // Vector to store the final color data for all pixels
-        std::vector<std::string> pixel_data(image_width * image_height);
+	// Pixels stored top row first (PPM order), so no flip is needed afterwards.
+	std::vector<int> pixels(3 * image_width * image_height);
 
-        // Vector to store futures
-        std::vector<std::future<void>> futures;
+	// Thread pool: a fixed number of workers pull whole rows from a shared counter.
+	// Rows near the horizon cost more than sky rows, so dynamic hand-out balances the load.
+	unsigned num_threads = std::thread::hardware_concurrency();
+	if (num_threads == 0) num_threads = 4;
+	std::atomic<int> next_row{0};
+	std::atomic<int> rows_done{0};
 
-        // Launch tasks asynchronously
-        for (int j=image_height-1;j>=0 ;--j) {
-            for (int i =0;i<image_width ;++i) {
-                futures.emplace_back(std::async(std::launch::async,[&, i, j]() {
-                        // Compute the color for the pixel
-                        vector3 col(0,0,0);
-                        for (int sample = 0; sample < sample_pixel ; ++sample) {
-							double delta_u=double(i+random_double())/image_width;
-            				double delta_v=double(j+random_double())/image_height;
-                            ray r = cam.get_ray(delta_u, delta_v);
-                            col += cam.ray_color(r,world,0);
-                        }
-						col/=double(sample_pixel);
-                        col= vector3(sqrt(col.r()),sqrt(col.g()),sqrt(col.b()));
-						int ir = int(255.99*col[0]);
-						int ig = int(255.99*col[1]);
-						int ib = int(255.99*col[2]);
-						pixel_data[j * image_width + i] = std::to_string(ir) + " " +
-                                              std::to_string(ig) + " " +
-                                              std::to_string(ib) + "\n";
-                    }
-                ));
-            }
-        }
+	std::vector<std::thread> workers;
+	workers.reserve(num_threads);
+	for (unsigned t = 0; t < num_threads; ++t) {
+		workers.emplace_back([&]() {
+			int row;
+			while ((row = next_row.fetch_add(1)) < image_height) {
+				int j = image_height - 1 - row;      // row 0 of the file is the top scanline
+				render_row(j, &pixels[3 * row * image_width]);
+				rows_done.fetch_add(1);
+			}
+		});
+	}
 
-        // Wait for all tasks to complete
-        for (auto& fut : futures) {
-            fut.get();
-        }
-		flipImage(pixel_data, image_width, image_height);
-        // Write the collected data to the file
-        for (const auto& row : pixel_data) {
-            image << row;
-        }
-		
-        image.close();
-        std::cout << "Image generated successfully in output.ppm" << std::endl;
-		std::clog << "\rDone.\n";
-		auto end = std::chrono::high_resolution_clock::now();
-    	std::chrono::duration<double> elapsed = end - start;
-    	std::cout<<"Time taken to render the image: "<<elapsed.count()<<" seconds";
+	// Progress report from the main thread while the workers render.
+	while (rows_done.load() < image_height) {
+		std::clog << "\rScanlines remaining: " << (image_height - rows_done.load()) << "   " << std::flush;
+		std::this_thread::sleep_for(std::chrono::milliseconds(200));
+	}
+	for (auto& w : workers) w.join();
+
+	image << "P3\n" << image_width << " " << image_height << "\n255\n";
+	for (size_t p = 0; p < pixels.size(); p += 3) {
+		image << pixels[p] << ' ' << pixels[p+1] << ' ' << pixels[p+2] << '\n';
+	}
+	image.close();
+
+	std::clog << "\rDone.                         \n";
+	auto end = std::chrono::high_resolution_clock::now();
+	std::chrono::duration<double> elapsed = end - start;
+	std::cout << "Image generated successfully in " << output_file << " using "
+	          << num_threads << " threads\n";
+	std::cout << "Time taken to render the image: " << elapsed.count() << " seconds\n";
 }
