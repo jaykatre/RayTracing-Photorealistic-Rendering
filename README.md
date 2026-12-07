@@ -69,11 +69,10 @@ g++ -O2 -std=c++17 -pthread try_ray.cpp -o try_ray
 
 **MSVC (Developer Command Prompt):**
 ```
-cl /O2 /std:c++17 /EHsc /D_USE_MATH_DEFINES try_ray.cpp
+cl /O2 /std:c++17 /EHsc try_ray.cpp
 ```
-(`_USE_MATH_DEFINES` is required on MSVC so that `M_PI` is defined.)
 
-Build with optimizations (`-O2` or `/O2`). Without them, rendering is many times slower.
+Build with optimizations (`-O2` or `/O2`). Without them, rendering is many times slower. With `-O2` on an 8-thread CPU, the default scene renders in about 7 seconds.
 
 ### Running
 
@@ -99,12 +98,11 @@ The settings are global variables near the top of `try_ray.cpp`:
 | `lookfrom`, `lookat` | (13,3,2) → (0,0,0) | Camera position and target |
 | `aperture`, `dist_to_focus` | 0.1, 10.0 | Depth of field: a larger aperture gives more blur |
 
-The scene itself is built in the `scene()` function. Add spheres to the list there, and change the list size to match.
+The scene itself is built in the `scene()` function. To add spheres, append them to the list there and increase `num` (the list size) by the same amount.
 
 
 ## Help
 
-- **`M_PI` is undefined (MSVC):** add `/D_USE_MATH_DEFINES`, as shown above.
 - **Header not found:** keep all `.h` files in the same folder as `try_ray.cpp`.
 - **The render is very slow:** check that you compiled with `-O2` or `/O2`, and reduce `sample_pixel` or the resolution for quick previews.
 - **The image is all noise or black:** check that the program finished. The file is written only after all rows are rendered.

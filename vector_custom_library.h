@@ -6,6 +6,9 @@
 #include <atomic>
 #include <iostream>
 
+// Portable pi: M_PI is not standard C++ and is missing with -std=c++17 (MinGW) and on MSVC.
+constexpr double pi = 3.14159265358979323846;
+
 class vector3
 {
 public:
@@ -134,11 +137,11 @@ inline vector3 random_gen(double min, double max) {
 //         return -on_unit_sphere;
 // }
 
-vector3 reflect(const vector3& v, const vector3& n) {
+inline vector3 reflect(const vector3& v, const vector3& n) {
     return (v-2*dot(v,n)*n);
 }
 
-bool refract(const vector3& v, const vector3& n, double ni, vector3& refracted) {
+inline bool refract(const vector3& v, const vector3& n, double ni, vector3& refracted) {
  vector3 uv = unit_vector(v);
  double dt = dot(uv,n);
  double discriminant = 1.0 - ni*ni*(1-dt*dt);
@@ -149,7 +152,7 @@ bool refract(const vector3& v, const vector3& n, double ni, vector3& refracted) 
  return false;
 }
 
-double schlick(double cosine, double ref_idx) {
+inline double schlick(double cosine, double ref_idx) {
  double r0 = (1-ref_idx) / (1+ref_idx);
  r0 = r0*r0;
  return r0 + (1-r0)*pow((1-cosine),5);

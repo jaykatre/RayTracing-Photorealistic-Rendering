@@ -15,7 +15,7 @@ class object_as_sphere : public hittable{
     virtual bool hit(const ray& r , double t_min,double t_max, hit_detail& data_record)const;
     };
     
-    bool object_as_sphere::hit(const ray& r , double t_min,double t_max, hit_detail& data_record)const
+    inline bool object_as_sphere::hit(const ray& r , double t_min,double t_max, hit_detail& data_record)const
     {
 
     vector3 oc =r.give_orig()-center;
@@ -49,10 +49,10 @@ class object_as_sphere : public hittable{
     return false;
     }
 
-vector3 random_in_unit_sphere() {
+inline vector3 random_in_unit_sphere() {
  vector3 p;
  do {
- 	p = 2.9*vector3(random_double(),random_double(),random_double())-vector3(1,1,1);
+ 	p = 2.0*vector3(random_double(),random_double(),random_double())-vector3(1,1,1);
  } while(p.length_squared() >= 1.0);
  return p;
 }

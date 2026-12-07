@@ -5,7 +5,7 @@
 #include <iostream>
 
 using color =vector3;
-void do_color(std::ostream& out, const color& pixel)
+inline void do_color(std::ostream& out, const color& pixel)
 {
     auto red=pixel.give_x();
     auto blue=pixel.give_y();

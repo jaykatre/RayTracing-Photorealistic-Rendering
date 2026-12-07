@@ -12,7 +12,7 @@
 #include <iostream>
 #include <random>
 
-vector3 random_in_unit_disk() {
+inline vector3 random_in_unit_disk() {
 	vector3 p;
 	do {
 		p = 2.0*vector3(random_double(),random_double(),0.0) - vector3(1,1,0);
@@ -24,7 +24,7 @@ class camera
     public:
     camera(vector3 lookfrom, vector3 lookat, vector3 vup, double vfov, double aspect, double aperture, double focus_dist) {
  	lens_radius = aperture / 2;
- 	double theta = vfov*M_PI/180;
+ 	double theta = vfov*pi/180;
  	double half_height = tan(theta/2);
  	double half_width = aspect * half_height;
  	origin = lookfrom;
