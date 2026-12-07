@@ -3,101 +3,130 @@
 
 ## Description
 
-Welcoming to the Ray Tracing project. This project is a C++-based Ray Tracer designed to render realistic 3D scenes by simulating the behavior of light. It supports multiple objects, different shapes, and various material types, allowing for a highly customizable rendering environment. The ray tracer incorporates fundamental rendering techniques such as reflection, refraction, and shading, enabling the generation of visually accurate images. Supports rendering of spheres, planes, and other geometric objects. Implements different surface properties, including diffuse, reflective, and refractive materials.Ability to handle complex scenes with numerous objects.The programming language used is c++.Ray tracing algorithm to compute pixel colors based on light interaction.Uses vector mathematics and physics-based lighting models for realism.Adding texture mapping and environment mapping.Optimizing with multi-threading for faster rendering.This project serves as a foundation for learning and exploring advanced rendering techniques in computer graphics. Contributions and optimizations are welcome!
+A CPU ray tracer written in C++, built by following *Ray Tracing in One Weekend* by Peter Shirley. It renders realistic 3D scenes by tracing many rays per pixel and following how light bounces, reflects, and refracts through the scene. The output is a PPM image.
 
-![alt text](O27_final.png)
+![Sample render](O27_final.png)
+
+*A sample render made while developing the project. The current code generates a similar scene with a 10×10 grid of small spheres.*
+
+### Features
+
+- **Shapes:** spheres. All scene objects implement a common `hittable` interface, so you can add new shapes.
+- **Materials:**
+  - **Lambertian (diffuse):** matte surfaces that scatter light in random directions.
+  - **Metal:** reflective surfaces with a `fuzz` setting, from a perfect mirror (`0`) to a blurry reflection (`1`).
+  - **Dielectric (glass):** refraction using Snell's law and Schlick's approximation for reflectance.
+- **Camera:** adjustable position, look-at point, field of view, and depth of field (`aperture` and `focus_dist`).
+- **Anti-aliasing:** several random samples per pixel (100 by default).
+- **Gamma correction:** gamma 2.
+- **Multithreading:** a thread pool with one worker per CPU core. Workers take image rows from a shared counter until the image is finished. Each thread has its own random number generator.
+
+### Project structure
+
+| File | Purpose |
+|---|---|
+| `try_ray.cpp` | Entry point: scene setup, camera, multithreaded render loop, and PPM output |
+| `vector_custom_library.h` | `vector3` math (dot, cross, unit vectors), random numbers, reflect, refract, Schlick |
+| `ray_custom_library.h` | `ray` class: origin, direction, `at(t)` |
+| `color_custom_library.h` | `color` alias for `vector3` and a PPM pixel writer |
+| `hittable_custom_library.h` | `hit_detail` record and the abstract `hittable` base class |
+| `hittable_list_custom_library.h` | A list of objects, returning the closest hit |
+| `sphere_custom_library.h` | Ray–sphere intersection and random points in a unit sphere |
+| `material_custom_library.h` | `lambertian`, `metal`, and `dielectric` materials |
+| `camera_custom_library.h` | Camera with depth of field and the recursive `ray_color` function |
+| `O*.ppm`, `Normal_surface_sphere_render.ppm` | Renders saved at different stages of development |
 
 
 ## Getting Started
 
-### Dependencies
+### Prerequisites
 
-* Before developing or running this ray tracing project, ensure that you have the necessary *theoretical knowledge, programming skills, and software setup*.  
+**Theory**
+- *Vector operations:* dot product, cross product, normalization.
+- *Ray optics:* reflection, refraction, Snell's law.
+- *Linear algebra and geometry* for intersection calculations.
 
-### 1. Theoretical Knowledge  
-To understand and develop the core components of this ray tracer, you should be familiar with:  
-- *Vector Operations*: Dot product, cross product, and vector transformations.  
-- *Ray Optics: Concepts of **reflection, refraction*, Snell’s Law, and light interactions.  
-- *Mathematical Foundations*: Linear algebra and geometry for ray tracing calculations.  
+**Programming**
+- C++ basics and the STL.
+- Object-oriented programming: classes, inheritance, virtual functions.
 
-### 2. Programming Knowledge  
-- *C++ Basics*: Strong understanding of syntax, memory management, and STL.  
-- *Object-Oriented Programming (OOPs)*: Knowledge of classes, inheritance, polymorphism, and encapsulation.  
+**Software**
+- A C++17 compiler:
+  - Windows: MinGW-w64 (g++) or MSVC
+  - Linux / macOS: GCC or Clang
+- *(Optional)* [VS Code](https://code.visualstudio.com/) with a PPM viewer extension to view the output inside the editor:
 
-### 3. Software Requirements  
-Ensure that the following software is installed for development:  
-- *VS Code* (Recommended IDE) – [Download Here](https://code.visualstudio.com/)  
-- *C++ Compiler*:  
-  - Windows: MinGW / MSVC (Microsoft Visual C++)  
-  - Linux: GCC / Clang
-- *PPM Extension* - Required for creating the PPM image after rendoring the program.
+  ![PPM extension](PPM_ext.png)
 
-  -![alt text](PPM_ext.png)
+### Building
 
+The project has no build system. All headers are in the root folder, and you compile the single source file.
 
-### Executing program
+**g++ / Clang (Windows MinGW, Linux, macOS):**
+```
+g++ -O2 -std=c++17 -pthread try_ray.cpp -o try_ray
+```
 
-Follow these steps to compile and run the program:  
+**MSVC (Developer Command Prompt):**
+```
+cl /O2 /std:c++17 /EHsc /D_USE_MATH_DEFINES try_ray.cpp
+```
+(`_USE_MATH_DEFINES` is required on MSVC so that `M_PI` is defined.)
 
-### 1. Compiling the Code  
-- Click on the *Run* button (usually located at the top right corner in VS Code) to compile the code automatically.  
-- Alternatively, you can compile manually using a terminal or command prompt.  
-- This is the final look in the terminal when code gets compiled successfully , here is the image 
-![alt text](terminal.jpg)
+Build with optimizations (`-O2` or `/O2`). Without them, rendering is many times slower.
 
-### 2. Running the Executable  
-1. Navigate to the folder where your compiled code is stored.  
-2. Open the *Command Prompt* or *Terminal* in that directory:  
-   - On Windows:  
-     - Go to the folder in *File Explorer*, then type cmd in the address bar and press *Enter*.  
-   - On Linux:  
-     - Open a terminal and use cd /path/to/your/project/folder.  
+### Running
 
-3. Run the program using the following syntax: 
-    ```
-    cd path/to/your/project  
-    ```
-    ```
-   ./main.cpp > image_name.ppm
-    ```
+```
+./try_ray          # Linux / macOS / MinGW shell
+try_ray.exe        # Windows Command Prompt
+```
+
+The program writes the image straight to **`output_final_12.ppm`** in the current folder. You don't need to redirect output. It shows the number of rows left while it renders, then prints the thread count and how long the render took:
+
+![Terminal output](terminal.jpg)
+
+Open the `.ppm` file with a PPM viewer extension, GIMP, IrfanView, or any image viewer that supports PPM. You can also convert it to PNG with ImageMagick: `magick output_final_12.ppm output.png`.
+
+### Changing the render
+
+The settings are global variables near the top of `try_ray.cpp`:
+
+| Setting | Default | Effect |
+|---|---|---|
+| `image_width`, `image_height` | 400 × 200 | Output resolution |
+| `sample_pixel` | 100 | Samples per pixel: more means less noise and a slower render |
+| `lookfrom`, `lookat` | (13,3,2) → (0,0,0) | Camera position and target |
+| `aperture`, `dist_to_focus` | 0.1, 10.0 | Depth of field: a larger aperture gives more blur |
+
+The scene itself is built in the `scene()` function. Add spheres to the list there, and change the list size to match.
 
 
 ## Help
 
-- *Ensure All Required Libraries Are Included*  
-  - Before compiling, double-check that all necessary libraries and header files are included in your main code to avoid missing dependencies.  
-
-- *Keep All Files in the Same Folder*  
-  - To ensure smooth execution, store all project files (source code, headers, assets) in the same directory.  
-  - This helps avoid path-related errors when running the main program.  
-
-If you encounter any issues, verify these points before troubleshooting further. 🚀
+- **`M_PI` is undefined (MSVC):** add `/D_USE_MATH_DEFINES`, as shown above.
+- **Header not found:** keep all `.h` files in the same folder as `try_ray.cpp`.
+- **The render is very slow:** check that you compiled with `-O2` or `/O2`, and reduce `sample_pixel` or the resolution for quick previews.
+- **The image is all noise or black:** check that the program finished. The file is written only after all rows are rendered.
 
 
 ## Authors
 
-This project was developed by:  
+This project was developed by:
 
-- *Jay Katre*  
-- *Rohit Bahuguna*  
-- *Kanha Tayal*  
-- *Saksham Tiwari*  
-- *Smarak Patnaik*  
+- *Jay Katre*
+- *Rohit Bahuguna*
+- *Kanha Tayal*
+- *Saksham Tiwari*
+- *Smarak Patnaik*
 
-### Book Reference  
-The concepts and techniques used in this project are inspired by the book:  
-- *Ray Tracing in One Weekend* by *Peter Shirley*  
+### Book Reference
+- *Ray Tracing in One Weekend* by *Peter Shirley*
 
-We appreciate all contributions to improve and optimize this project. If you'd like to contribute, feel free to submit a pull request or report issues. 🚀
+Contributions are welcome. Feel free to open an issue or submit a pull request.
 
 
 ## Acknowledgments
 
-We would like to express our sincere gratitude to the following individuals and resources:  
-
-- *Peter Shirley, author of the book *Ray Tracing in One Weekend, whose work greatly influenced the techniques and algorithms implemented in this project.  
-- Our *mentors* and *peers* for their valuable insights and feedback throughout the development process.  
-- The open-source community for providing tools, libraries, and frameworks that made this project possible, including *CMake, **GLFW, and **Eigen*.  
-- Special thanks to the *contributors* for their support in optimizing and enhancing the project.  
-
-Without these resources and individuals, this project would not have been possible. 
+- *Peter Shirley*, author of *Ray Tracing in One Weekend*. Most of the techniques and algorithms in this project come from his book.
+- Our *mentors* and *peers* for their feedback throughout development.
