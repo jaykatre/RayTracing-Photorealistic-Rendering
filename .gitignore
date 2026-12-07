@@ -5,6 +5,7 @@
 *.pdb
 *.ilk
 try_ray
+build/
 
 # Render output written by the program (rename and commit renders you want to keep)
 output*.ppm
