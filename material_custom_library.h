@@ -11,7 +11,7 @@ class material {
 class lambertian : public material{
     public:
     lambertian(const vector3& a) :albedo(a) {}
-    virtual bool scatter(const ray& r_in,const hit_detail& record, vector3& attenuation,ray& scattered) const {
+    virtual bool scatter(const ray& /*r_in*/,const hit_detail& record, vector3& attenuation,ray& scattered) const {
         vector3 target=record.point_of_intersection+record.normal_at_intersection+random_in_unit_sphere();
         scattered=ray(record.point_of_intersection,target-record.point_of_intersection);
         attenuation=albedo;

@@ -1,0 +1,15 @@
+# Compiled binaries and build artifacts
+*.exe
+*.o
+*.obj
+*.pdb
+*.ilk
+try_ray
+
+# Render output written by the program (rename and commit renders you want to keep)
+output*.ppm
+
+# Editor / OS files
+*.swp
+Thumbs.db
+.DS_Store

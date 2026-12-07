@@ -12,7 +12,7 @@ class hittable_list : public hittable{
     int list_size;
     virtual bool hit(const ray& r , double t_min,double t_max,hit_detail& data_record)const;
 };
-    bool hittable_list::hit(const ray& r , double t_min,double t_max, hit_detail& data_record)const
+    inline bool hittable_list::hit(const ray& r , double t_min,double t_max, hit_detail& data_record)const
     {
         hit_detail record;
         bool hit=0;
