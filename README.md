@@ -5,7 +5,7 @@
 
 A CPU ray tracer written in C++, built by following *Ray Tracing in One Weekend* by Peter Shirley. It renders realistic 3D scenes by tracing many rays per pixel and following how light bounces, reflects, and refracts through the scene. The output is a PPM image.
 
-![Sample render](O27_final.png)
+![Sample render](images/O27_final.png)
 
 *A sample render made while developing the project. The current code generates a similar scene with a 10×10 grid of small spheres.*
 
@@ -34,7 +34,7 @@ A CPU ray tracer written in C++, built by following *Ray Tracing in One Weekend*
 | `sphere_custom_library.h` | Ray–sphere intersection and random points in a unit sphere |
 | `material_custom_library.h` | `lambertian`, `metal`, and `dielectric` materials |
 | `camera_custom_library.h` | Camera with depth of field and the recursive `ray_color` function |
-| `O*.ppm`, `Normal_surface_sphere_render.ppm` | Renders saved at different stages of development |
+| `images/` | All project images: the renders saved at each stage of development (`O1.ppm` … `O27_final.ppm`, `Normal_surface_sphere_render.ppm`) and the pictures used in this README |
 
 
 ## Getting Started
@@ -56,7 +56,7 @@ A CPU ray tracer written in C++, built by following *Ray Tracing in One Weekend*
   - Linux / macOS: GCC or Clang
 - *(Optional)* [VS Code](https://code.visualstudio.com/) with a PPM viewer extension to view the output inside the editor:
 
-  ![PPM extension](PPM_ext.png)
+  ![PPM extension](images/PPM_ext.png)
 
 ### Building
 
@@ -83,7 +83,7 @@ try_ray.exe        # Windows Command Prompt
 
 The program writes the image straight to **`output_final_12.ppm`** in the current folder. You don't need to redirect output. It shows the number of rows left while it renders, then prints the thread count and how long the render took:
 
-![Terminal output](terminal.jpg)
+![Terminal output](images/terminal.jpg)
 
 Open the `.ppm` file with a PPM viewer extension, GIMP, IrfanView, or any image viewer that supports PPM. You can also convert it to PNG with ImageMagick: `magick output_final_12.ppm output.png`.
 
