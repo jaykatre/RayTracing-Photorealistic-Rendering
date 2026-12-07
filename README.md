@@ -26,6 +26,7 @@ A CPU ray tracer written in C++, built by following *Ray Tracing in One Weekend*
 | File | Purpose |
 |---|---|
 | `try_ray.cpp` | Entry point: scene setup, camera, multithreaded render loop, and PPM output |
+| `CMakeLists.txt` | CMake build setup (C++17, optimized Release build by default) |
 | `vector_custom_library.h` | `vector3` math (dot, cross, unit vectors), random numbers, reflect, refract, Schlick |
 | `ray_custom_library.h` | `ray` class: origin, direction, `at(t)` |
 | `color_custom_library.h` | `color` alias for `vector3` and a PPM pixel writer |
@@ -54,25 +55,33 @@ A CPU ray tracer written in C++, built by following *Ray Tracing in One Weekend*
 - A C++17 compiler:
   - Windows: MinGW-w64 (g++) or MSVC
   - Linux / macOS: GCC or Clang
-- *(Optional)* [VS Code](https://code.visualstudio.com/) with a PPM viewer extension to view the output inside the editor:
+- *(Recommended)* [CMake](https://cmake.org/) 3.16 or newer
+- *(Optional)* [VS Code](https://code.visualstudio.com/) with a PPM viewer extension, to view the output inside the editor:
 
   ![PPM extension](images/PPM_ext.png)
 
 ### Building
 
-The project has no build system. All headers are in the root folder, and you compile the single source file.
+**With CMake (recommended, works on every OS):**
+```
+cmake -S . -B build
+cmake --build build --config Release
+```
+This creates `build/try_ray` (or `build/try_ray.exe` on Windows; with Visual Studio, `build/Release/try_ray.exe`). CMake builds an optimized Release version by default.
 
-**g++ / Clang (Windows MinGW, Linux, macOS):**
+**Without CMake: compile the single source file directly.**
+
+g++ / Clang (Windows MinGW, Linux, macOS):
 ```
 g++ -O2 -std=c++17 -pthread try_ray.cpp -o try_ray
 ```
 
-**MSVC (Developer Command Prompt):**
+MSVC (Developer Command Prompt):
 ```
 cl /O2 /std:c++17 /EHsc try_ray.cpp
 ```
 
-Build with optimizations (`-O2` or `/O2`). Without them, rendering is many times slower. With `-O2` on an 8-thread CPU, the default scene renders in about 7 seconds.
+Build with optimizations (`-O2` or `/O2`). Without them, rendering is many times slower. On an 8-thread CPU, the default scene renders in about 5–7 seconds.
 
 ### Running
 
@@ -81,11 +90,11 @@ Build with optimizations (`-O2` or `/O2`). Without them, rendering is many times
 try_ray.exe        # Windows Command Prompt
 ```
 
-The program writes the image straight to **`output_final_12.ppm`** in the current folder. You don't need to redirect output. It shows the number of rows left while it renders, then prints the thread count and how long the render took:
+The program writes the image straight to **`output_final_12.ppm`** in the current folder. You don't need to redirect output. While it renders, it shows the number of rows left. At the end it prints the thread count and how long the render took:
 
 ![Terminal output](images/terminal.jpg)
 
-Open the `.ppm` file with a PPM viewer extension, GIMP, IrfanView, or any image viewer that supports PPM. You can also convert it to PNG with ImageMagick: `magick output_final_12.ppm output.png`.
+Open the `.ppm` file with a PPM viewer extension, GIMP, IrfanView, or any image viewer that supports PPM.
 
 ### Changing the render
 
